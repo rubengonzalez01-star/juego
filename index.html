@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBER RANGE 2099 - Simulador Táctico, Giro 360 y Operación Éxodo</title>
+  <meta name="description" content="Juego 3D de campo de tiro futurista con giro 360°, biomas dinámicos por nivel, panel de inicio de sesión previo, modo historia y combate de robots.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Canvas 3D de Three.js -->
+  <div id="game-container">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+
+  <!-- Capa de Daño y Efectos de Pantalla -->
+  <div id="damage-overlay" class="vignette-damage"></div>
+  <div id="critical-overlay" class="vignette-critical"></div>
+  <div id="scanlines" class="scanlines-effect"></div>
+
+  <!-- =====================================================================
+       PANEL OBLIGATORIO DE INICIO DE SESIÓN PREVIO (LOGIN GATE TERMINAL)
+       ===================================================================== -->
+  <div id="initial-login-gate" class="screen-overlay">
+    <div class="login-gate-box cyber-frame neon-border-cyan">
+      <div class="login-gate-header">
+        <div class="brand-badge">SISTEMA MILITAR NEXUS 2099 - CONTROL DE ACCESO</div>
+        <h1 class="login-terminal-title neon-cyan">TERMINAL DE ACCESO</h1>
+        <p class="login-terminal-subtitle">IDENTIFICACIÓN DE SEGURIDAD OBLIGATORIA PARA OPERADORES DE COMBATE</p>
+      </div>
+
+      <div class="login-gate-body">
+        <div class="login-input-card">
+          <label for="initial-agent-name" class="login-field-label">NOMBRE DE OPERADOR / CALLSIGN:</label>
+          <div class="input-glow-wrapper">
+            <span class="input-prefix">AGENTE://</span>
+            <input type="text" id="initial-agent-name" class="terminal-text-input" maxlength="18" placeholder="INGRESA TU NOMBRE" value="CYBER-OPERADOR 07">
+          </div>
+        </div>
+
+        <div class="login-avatar-section">
+          <label class="login-field-label">SELECCIONA TU MODELO DE AVATAR:</label>
+          <div class="initial-avatars-grid">
+            <div class="initial-avatar-opt selected" data-avatar="⚡" data-class="avatar-soldier">
+              <span class="opt-icon">⚡</span>
+              <span class="opt-name">Ciber-Soldado</span>
+              <span class="opt-spec">Asalto</span>
+            </div>
+            <div class="initial-avatar-opt" data-avatar="🤖" data-class="avatar-android">
+              <span class="opt-icon">🤖</span>
+              <span class="opt-name">Androide X</span>
+              <span class="opt-spec">Cibernético</span>
+            </div>
+            <div class="initial-avatar-opt" data-avatar="🥷" data-class="avatar-ninja">
+              <span class="opt-icon">🥷</span>
+              <span class="opt-name">Ninja Sombra</span>
+              <span class="opt-spec">Sigilo</span>
+            </div>
+            <div class="initial-avatar-opt" data-avatar="🧠" data-class="avatar-tech">
+              <span class="opt-icon">🧠</span>
+              <span class="opt-name">Tecno-Mente</span>
+              <span class="opt-spec">Hacking</span>
+            </div>
+            <div class="initial-avatar-opt" data-avatar="🎯" data-class="avatar-sniper">
+              <span class="opt-icon">🎯</span>
+              <span class="opt-name">Tirador Gauss</span>
+              <span class="opt-spec">Francotirador</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="biometric-fingerprint-box">
+          <div class="fingerprint-scanner-circle">
+            <div class="scanner-laser-line"></div>
+            <span class="fingerprint-icon">🔒</span>
+          </div>
+          <div class="fingerprint-info">
+            <span class="fingerprint-status neon-green">VERIFICACIÓN BIOMÉTRICA LISTA</span>
+            <span class="fingerprint-code">PROTOCOLO: AES-512-QUANTUM</span>
+          </div>
+        </div>
+
+        <button id="btn-initial-login" class="btn-cyber btn-primary btn-large btn-gate-enter">
+          <span class="btn-text">AUTENTICAR Y ENTRAR AL SISTEMA ➔</span>
+          <span class="btn-glitch"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PANTALLA DE BIENVENIDA TRAS AUTENTICARSE
+       ===================================================================== -->
+  <div id="welcome-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame neon-border-cyan">
+      <div class="modal-badge neon-green">¡ACCESO CONCEDIDO CON ÉXITO!</div>
+      <div class="welcome-avatar-display" id="welcome-agent-avatar">⚡</div>
+      <h2 class="modal-title">BIENVENIDO, AGENTE <span id="welcome-agent-name" class="neon-cyan">OPERADOR</span></h2>
+      <p class="modal-desc">
+        Tus credenciales de seguridad han sido verificadas en el mainframe de Nexus 2099. Los sectores del campo de tiro y misiones tácticas están listos para tu despliegue.
+      </p>
+
+      <div class="stats-summary-grid">
+        <div class="stat-box">
+          <span class="stat-name">Rango Militar</span>
+          <span id="welcome-agent-rank" class="stat-value neon-amber">RECLUTA</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Civiles Rescatados</span>
+          <span id="welcome-agent-rescues" class="stat-value neon-green">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Misiones Cumplidas</span>
+          <span id="welcome-agent-missions" class="stat-value neon-pink">0</span>
+        </div>
+      </div>
+
+      <button id="btn-enter-operations" class="btn-cyber btn-primary btn-large">
+        ENTRAR AL CENTRO DE OPERACIONES ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HUD PRINCIPAL DEL JUEGO (HOLOGRÁFICO)
+       ===================================================================== -->
+  <div id="hud" class="hud-overlay hidden">
+    <!-- Barra Superior: Nivel, Entorno Bioma, Puntuación y Perfil -->
+    <header class="hud-top">
+      <div class="hud-panel hud-mode-panel">
+        <span class="hud-label">MODO ACTIVO</span>
+        <span id="hud-mode-name" class="hud-value neon-cyan">PRÁCTICA</span>
+        <div class="hud-sub-badge" id="hud-mode-badge">BLANCOS VIRTUALES</div>
+      </div>
+
+      <div class="hud-panel hud-level-panel">
+        <span class="hud-label">NIVEL</span>
+        <span id="hud-level-num" class="hud-value neon-amber">01</span>
+        <div class="level-progress-bar">
+          <div id="level-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Panel de Racha de Victorias y Multiplicador de Dinero -->
+      <div class="hud-panel hud-streak-panel">
+        <span class="hud-label">RACHA DE VICTORIAS</span>
+        <div class="streak-hud-row">
+          <span class="hud-value neon-pink">🔥 <span id="hud-victory-streak">0</span></span>
+          <span class="streak-mult-badge" id="hud-victory-mult">x1.0 MULT</span>
+        </div>
+        <div class="hud-sub" id="hud-streak-bonus-text">+0% Bono Dinero</div>
+      </div>
+
+      <!-- Indicador Dinámico del Entorno / Bioma Futurista -->
+      <div class="hud-panel hud-biome-panel">
+        <span class="hud-label">ENTORNO FUTURISTA</span>
+        <span id="hud-biome-name" class="hud-value neon-cyan">LAB CYBER NEXUS</span>
+        <div class="hud-sub" id="hud-biome-sub">SECTOR ALPHA</div>
+      </div>
+
+      <div class="hud-panel hud-score-panel">
+        <span class="hud-label">PUNTUACIÓN</span>
+        <span id="hud-score" class="hud-value neon-cyan">000000</span>
+        <div class="hud-sub" id="hud-high-score">RÉCORD: 000000</div>
+      </div>
+
+      <div class="hud-panel hud-objective-panel">
+        <span class="hud-label" id="hud-target-label">OBJETIVOS RESTANTES</span>
+        <span id="hud-targets-count" class="hud-value neon-pink">0 / 10</span>
+        <div class="hud-sub" id="hud-accuracy">PRECISIÓN: 100%</div>
+      </div>
+
+      <!-- Perfil Operativo en HUD -->
+      <div class="hud-panel hud-profile-panel">
+        <div class="profile-avatar-mini profile-display-avatar">⚡</div>
+        <div class="profile-info-mini">
+          <span class="profile-name-mini profile-display-name">CYBER-OPERADOR</span>
+          <span class="profile-rank-mini profile-display-rank">NIVEL 1 - RECLUTA</span>
+        </div>
+      </div>
+
+      <!-- Panel de Créditos, Granadas y Acceso a Tienda -->
+      <div class="hud-panel hud-shop-panel">
+        <span class="hud-label">ARSENAL & SUMINISTROS</span>
+        <div class="shop-hud-row">
+          <span class="hud-coin-badge" title="Monedas Tácticas">🪙 <span class="shop-coins-val neon-amber">100</span></span>
+          <span class="hud-grenade-badge" title="Granadas de Plasma [G]">💣 <span class="hud-grenades-val neon-pink">1</span></span>
+        </div>
+        <button id="btn-shop-quick" class="btn-hud-shop pulse-neon" title="Abrir Tienda de Armas y Granadas [B]">🛒 TIENDA [B]</button>
+      </div>
+
+      <div class="hud-controls-hint">
+        <button id="btn-pause-quick" class="btn-hud-icon" title="Pausar juego [P o ESC]">⏸</button>
+        <button id="btn-sound-quick" class="btn-hud-icon" title="Activar/Silenciar Audio">🔊</button>
+        <button id="btn-music-quick" class="btn-hud-icon" title="Música Synthwave On/Off">🎵</button>
+      </div>
+    </header>
+
+    <!-- Rastreador de Objetivos del Modo Historia -->
+    <div id="story-tracker-panel" class="story-tracker-box hidden">
+      <div class="story-tracker-title neon-amber" id="story-mission-name">MISIÓN 1: CABEZAS DE CIRCUITO</div>
+      <div class="story-tracker-item" id="story-obj-kills">Robots abatidos: 0 / 6</div>
+      <div class="story-tracker-item" id="story-obj-rescues">Civiles rescatados: 0 / 1</div>
+    </div>
+
+    <!-- Indicador Central: Combo y Mensajes de Impacto -->
+    <div id="combo-container" class="combo-wrapper">
+      <div id="combo-counter" class="combo-text hidden">COMBO <span id="combo-number">x2</span></div>
+      <div id="combo-bar-wrapper" class="combo-bar-wrap hidden">
+        <div id="combo-bar" class="combo-bar-fill"></div>
+      </div>
+      <div id="hit-notification" class="hit-text"></div>
+    </div>
+
+    <!-- Banner Interactivo para Rescatar Civiles [E] -->
+    <div id="rescue-prompt-banner" class="hud-rescue-prompt hidden">
+      <span class="rescue-key-badge"><kbd>E</kbd></span>
+      <span class="rescue-text">¡DESACTIVAR ÉXTASIS Y RESCATAR CIVIL!</span>
+    </div>
+
+    <!-- Alerta Central de Cambio de Sector / Bioma -->
+    <div id="hud-alert-banner" class="hud-alert hidden">
+      <div id="hud-alert-text">¡SECTOR RECONFIGURADO!</div>
+    </div>
+
+    <!-- Contenedor de retícula eliminado/oculto permanentemente -->
+    <div id="crosshair-wrapper" class="crosshair-center hidden"></div>
+    <!-- Marcador de impacto discreto al acertar disparos -->
+    <div id="hit-marker" class="hit-marker-cross hidden"></div>
+
+    <!-- Barra Inferior: Armas, Munición y Salud -->
+    <footer class="hud-bottom">
+      <div id="player-status-panel" class="hud-panel status-panel hidden">
+        <div class="status-row">
+          <span class="status-name neon-cyan">ESCUDO</span>
+          <div class="bar-container">
+            <div id="shield-bar" class="bar-fill shield-fill" style="width: 100%;"></div>
+          </div>
+          <span id="shield-val" class="status-num">100</span>
+        </div>
+        <div class="status-row">
+          <span class="status-name neon-pink">SALUD</span>
+          <div class="bar-container">
+            <div id="health-bar" class="bar-fill health-fill" style="width: 100%;"></div>
+          </div>
+          <span id="health-val" class="status-num">100</span>
+        </div>
+      </div>
+
+      <!-- Selector de 6 Armas -->
+      <div class="weapon-selector-panel">
+        <div class="weapon-card active" data-weapon="0" id="weapon-card-0">
+          <span class="weapon-key">[1]</span>
+          <span class="weapon-name">BLASTER</span>
+          <span class="weapon-type">PISTOLA PLASMA</span>
+        </div>
+        <div class="weapon-card" data-weapon="1" id="weapon-card-1">
+          <span class="weapon-key">[2]</span>
+          <span class="weapon-name">FUSIL</span>
+          <span class="weapon-type">RÁFAGA LÁSER</span>
+        </div>
+        <div class="weapon-card" data-weapon="2" id="weapon-card-2">
+          <span class="weapon-key">[3]</span>
+          <span class="weapon-name">CAÑÓN IONES</span>
+          <span class="weapon-type">ÁREA PESADA</span>
+        </div>
+        <div class="weapon-card" data-weapon="3" id="weapon-card-3">
+          <span class="weapon-key">[4]</span>
+          <span class="weapon-name">VULCANO</span>
+          <span class="weapon-type">ESCOPETA TÉRMICA</span>
+        </div>
+        <div class="weapon-card" data-weapon="4" id="weapon-card-4">
+          <span class="weapon-key">[5]</span>
+          <span class="weapon-name">GAUSS</span>
+          <span class="weapon-type">RAILGUN PERFORANTE</span>
+        </div>
+        <div class="weapon-card" data-weapon="5" id="weapon-card-5">
+          <span class="weapon-key">[6]</span>
+          <span class="weapon-name">KATANA</span>
+          <span class="weapon-type">HOJA ENERGÍA</span>
+        </div>
+      </div>
+
+      <!-- Indicador de Munición -->
+      <div class="hud-panel ammo-panel">
+        <span class="hud-label">BATERÍA / MUNICIÓN</span>
+        <div class="ammo-display">
+          <span id="ammo-current" class="ammo-main neon-cyan">15</span>
+          <span class="ammo-slash">/</span>
+          <span id="ammo-max" class="ammo-sub">15</span>
+        </div>
+        <div class="reload-bar-container">
+          <div id="reload-bar" class="reload-bar-fill"></div>
+        </div>
+        <span id="reload-hint" class="reload-hint-text">[R] RECARGAR</span>
+      </div>
+
+      <!-- Indicador de Granadas de Plasma [G] -->
+      <div class="hud-panel grenade-panel">
+        <span class="hud-label">GRANADAS [G]</span>
+        <div class="grenade-display">
+          <span class="grenade-icon">💣</span>
+          <span class="hud-grenades-val neon-pink">1</span>
+        </div>
+        <span class="hud-sub">EXPLOSIVO [G]</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MENÚ PRINCIPAL (SECTOR DE OPERACIONES)
+       ===================================================================== -->
+  <div id="main-menu" class="screen-overlay hidden">
+    <div class="menu-box cyber-frame">
+      <div class="menu-profile-header">
+        <div class="profile-badge-interactive">
+          <div class="profile-avatar-circle profile-display-avatar">⚡</div>
+          <div class="profile-header-text">
+            <span class="profile-callsign profile-display-name">CYBER-OPERADOR 07</span>
+            <span class="profile-subrank profile-display-rank">NIVEL 1 - RECLUTA CIBERNÉTICO</span>
+          </div>
+        </div>
+        <div class="menu-header-actions">
+          <div class="coins-counter-badge" title="Monedas Tácticas para Mejoras">
+            <span class="badge-icon">🪙</span>
+            <span>Monedas: <strong class="shop-coins-val neon-amber">100</strong></span>
+          </div>
+          <div class="rescues-counter-badge">
+            <span class="badge-icon">🦺</span>
+            <span>Civiles Rescatados: <strong class="profile-civilians-count neon-green">0</strong></span>
+          </div>
+          <button id="btn-menu-shop" class="btn-cyber btn-shop-menu" title="Abrir Tienda de Armas y Suministros">
+            🛒 TIENDA ARSENAL
+          </button>
+          <button id="btn-logout-gate" class="btn-cyber btn-logout" title="Cambiar de Operador">
+            SALIR 🚪
+          </button>
+        </div>
+      </div>
+
+      <div class="brand-badge">NEXUS PROTOCOL v6.0 - 360° IMMERSIVE ARENA</div>
+      <h1 class="game-title">CYBER RANGE<span class="title-year">2099</span></h1>
+      <p class="game-subtitle">CAMPO DE TIRO TÁCTICO, GIRO 360°, BIOMAS CAMBIANTES Y RESCATE DE REHENES</p>
+
+      <!-- Selector de 3 Modos de Juego -->
+      <div class="mode-cards-container mode-cards-3">
+        <div class="mode-card" id="card-practice-mode">
+          <div class="mode-icon">🎯</div>
+          <h2 class="mode-title neon-cyan">MODO PRÁCTICA</h2>
+          <p class="mode-desc">
+            Destruye blancos cinéticos, drones y orbes. En cada nivel el entorno se transforma con biomas nuevos y mayor velocidad.
+          </p>
+          <ul class="mode-features">
+            <li>✓ Biomas futuristas cambiantes</li>
+            <li>✓ Blancos cinéticos y orbes</li>
+            <li>✓ Multiplicadores de combo</li>
+          </ul>
+          <button id="btn-start-practice" class="btn-cyber btn-primary">INICIAR PRÁCTICA</button>
+        </div>
+
+        <div class="mode-card card-combat" id="card-combat-mode">
+          <div class="mode-icon">🤖</div>
+          <h2 class="mode-title neon-pink">MODO COMBATE</h2>
+          <p class="mode-desc">
+            Combate robots androides mecánicos con giro 360°. Sobrevive a oleadas en la forja térmica, azotea cyberpunk y reactor oscuro.
+          </p>
+          <ul class="mode-features">
+            <li>✓ Giro 360° libre total</li>
+            <li>✓ Robots androides y mecas</li>
+            <li>✓ Entornos y dificultad escalables</li>
+          </ul>
+          <button id="btn-start-combat" class="btn-cyber btn-danger">INICIAR COMBATE</button>
+        </div>
+
+        <div class="mode-card card-story" id="card-story-mode">
+          <div class="mode-icon">🛰️</div>
+          <h2 class="mode-title neon-amber">MODO HISTORIA</h2>
+          <p class="mode-desc">
+            Operación Protocolo Éxodo: Infiltra el complejo multi-sector, erradica los robots y rescata a científicos en cápsulas criogénicas.
+          </p>
+          <ul class="mode-features">
+            <li>✓ Campaña de 3 misiones tácticas</li>
+            <li>✓ Rescate de civiles rehenes [E]</li>
+            <li>✓ Evacuación en la nave lanzadera</li>
+          </ul>
+          <button id="btn-start-story" class="btn-cyber btn-story">INICIAR CAMPAÑA</button>
+        </div>
+      </div>
+
+      <div class="menu-options-bar">
+        <div class="control-toggle-box">
+          <span class="opt-label">Modo de Cámara:</span>
+          <button id="btn-toggle-aimmode" class="btn-toggle active">
+            <span id="aimmode-label">Giro 360 FPS Bloqueado [L]</span>
+          </button>
+          <span class="opt-tip">Alterna a modo cursor libre con [L]</span>
+        </div>
+
+        <div class="control-toggle-box">
+          <span class="opt-label">Audio Synth:</span>
+          <button id="btn-toggle-sound" class="btn-toggle active">Sonido ON</button>
+        </div>
+      </div>
+
+      <!-- Guía de Controles Ampliada con Giro 360 -->
+      <div class="controls-guide">
+        <div class="guide-item"><kbd>W A S D</kbd> Moverse</div>
+        <div class="guide-item"><kbd>RATÓN / Q Z</kbd> Giro 360° Libre</div>
+        <div class="guide-item"><kbd>SHIFT</kbd> Sprint</div>
+        <div class="guide-item"><kbd>ESPACIO</kbd> Saltar</div>
+        <div class="guide-item"><kbd>E</kbd> Rescatar Civil</div>
+        <div class="guide-item"><kbd>G</kbd> Granada Plasma</div>
+        <div class="guide-item"><kbd>B</kbd> Tienda Arsenal</div>
+        <div class="guide-item"><kbd>CLIC IZQ</kbd> Disparar</div>
+        <div class="guide-item"><kbd>CLIC DER</kbd> Zoom ADS</div>
+        <div class="guide-item"><kbd>1 al 6</kbd> Armas</div>
+        <div class="guide-item"><kbd>R</kbd> Recargar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE MISIÓN COMPLETADA (MODO HISTORIA) -->
+  <div id="mission-complete-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame neon-border-amber">
+      <div class="modal-badge neon-green">¡MISIÓN CUMPLIDA CON ÉXITO!</div>
+      <h2 class="modal-title neon-amber" id="mc-mission-title">MISIÓN 1 COMPLETADA</h2>
+      <p class="modal-desc">Has erradicado a las unidades robóticas hostiles y asegurado la extracción de los civiles.</p>
+
+      <!-- Panel de Recompensas de Monedas -->
+      <div class="coins-earned-banner">
+        <div class="coin-reward-col">
+          <span class="coin-lbl">Base Misión:</span>
+          <span class="coin-val neon-green">+100 🪙</span>
+        </div>
+        <div class="coin-reward-col">
+          <span class="coin-lbl">Bono por Racha:</span>
+          <span id="mc-coin-streak" class="coin-val neon-pink">+50 🪙</span>
+        </div>
+        <div class="coin-reward-col highlight">
+          <span class="coin-lbl">Recompensa Total:</span>
+          <span id="mc-credits" class="coin-val neon-amber">+150 🪙</span>
+        </div>
+        <div class="coin-reward-col balance">
+          <span class="coin-lbl">Saldo Disponible:</span>
+          <span class="coin-val neon-cyan">🪙 <span class="shop-coins-val">250</span></span>
+        </div>
+      </div>
+
+      <div class="stats-summary-grid">
+        <div class="stat-box">
+          <span class="stat-name">Robots Destruidos</span>
+          <span id="mc-kills" class="stat-value neon-pink">6 / 6</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Civiles Evacuados</span>
+          <span id="mc-rescues" class="stat-value neon-green">1 / 1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Precisión</span>
+          <span id="mc-stat-acc" class="stat-value neon-amber">100%</span>
+        </div>
+      </div>
+
+      <div class="levelup-actions">
+        <button id="btn-next-mission" class="btn-cyber btn-primary btn-large">▶ COMENZAR DE INMEDIATO</button>
+        <button id="btn-open-shop-mission" class="btn-cyber btn-secondary btn-large">🛒 COMPRAR SUMINISTROS (GRANADAS / BALAS)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SUBIDA DE NIVEL -->
+  <div id="levelup-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame neon-border-amber">
+      <div class="modal-badge neon-amber">¡SECTOR ASEGURADO!</div>
+      <h2 class="modal-title">NIVEL <span id="modal-next-level">2</span> ALCANZADO</h2>
+      <p id="modal-level-desc" class="modal-desc">
+        Accediendo a un nuevo sector futurista con bioma y arquitectura totalmente diferente.
+      </p>
+
+      <!-- Panel de Recompensas de Monedas por Nivel y Racha de Victorias -->
+      <div class="coins-earned-banner">
+        <div class="coin-reward-col">
+          <span class="coin-lbl">Dinero Base Nivel:</span>
+          <span id="modal-coin-base" class="coin-val neon-green">+200 🪙</span>
+        </div>
+        <div class="coin-reward-col">
+          <span class="coin-lbl">Racha Victorias:</span>
+          <span id="modal-coin-streak" class="coin-val neon-pink">🔥 1 Victoria</span>
+        </div>
+        <div class="coin-reward-col">
+          <span class="coin-lbl">Multiplicador:</span>
+          <span id="modal-coin-mult" class="coin-val neon-cyan">⚡ x1.0</span>
+        </div>
+        <div class="coin-reward-col highlight">
+          <span class="coin-lbl">Total Ganado:</span>
+          <span id="modal-coin-total" class="coin-val neon-amber">+200 🪙</span>
+        </div>
+        <div class="coin-reward-col balance">
+          <span class="coin-lbl">Saldo Total:</span>
+          <span class="coin-val neon-cyan">🪙 <span class="shop-coins-val">250</span></span>
+        </div>
+      </div>
+
+      <div class="stats-summary-grid">
+        <div class="stat-box">
+          <span class="stat-name">Puntos Acumulados</span>
+          <span id="modal-stat-score" class="stat-value neon-cyan">1,250</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Precisión</span>
+          <span id="modal-stat-acc" class="stat-value neon-amber">94%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Combo de Disparos</span>
+          <span id="modal-stat-combo" class="stat-value neon-pink">x6</span>
+        </div>
+      </div>
+
+      <div class="levelup-actions">
+        <button id="btn-open-shop-levelup" class="btn-cyber btn-primary btn-large btn-glow-gold">
+          🛒 TIENDA: COMPRAR ARMAS Y GRANADAS
+        </button>
+        <button id="btn-next-level" class="btn-cyber btn-secondary btn-large">
+          ▶ CONTINUAR AL SIGUIENTE NIVEL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PAUSA -->
+  <div id="pause-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame">
+      <h2 class="modal-title neon-cyan">SIMULACIÓN EN PAUSA</h2>
+      <p class="modal-desc">Ajusta tu configuración táctica.</p>
+
+      <div class="settings-list">
+        <div class="setting-item">
+          <label>Sensibilidad de Giro 360:</label>
+          <input type="range" id="slider-sensitivity" min="0.5" max="3.0" step="0.1" value="1.25">
+          <span id="sensitivity-value" class="setting-val">1.25x</span>
+        </div>
+        <div class="setting-item">
+          <label>Volumen Efectos:</label>
+          <input type="range" id="slider-sfx-vol" min="0" max="1" step="0.05" value="0.7">
+          <span id="sfx-vol-value" class="setting-val">70%</span>
+        </div>
+        <div class="setting-item">
+          <label>Volumen Música Synth:</label>
+          <input type="range" id="slider-music-vol" min="0" max="1" step="0.05" value="0.4">
+          <span id="music-vol-value" class="setting-val">40%</span>
+        </div>
+        <div class="setting-item">
+          <label>Modo de Control:</label>
+          <button id="btn-pause-toggle-aim" class="btn-toggle">Alternar Modo Puntero [L]</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-cyber btn-primary">REANUDAR</button>
+        <button id="btn-pause-shop" class="btn-cyber btn-glow-gold">🛒 TIENDA ARSENAL [B]</button>
+        <button id="btn-restart" class="btn-cyber">REINICIAR</button>
+        <button id="btn-exit-menu" class="btn-cyber btn-danger">MENÚ PRINCIPAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE GAME OVER -->
+  <div id="gameover-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame neon-border-red">
+      <div class="modal-badge neon-pink">SISTEMA COMPROMETIDO</div>
+      <h2 class="modal-title neon-pink" id="gameover-title">MISIÓN FALLIDA</h2>
+      <p id="gameover-reason" class="modal-desc">Tu blindaje ha colapsado bajo el fuego concentrado de los robots.</p>
+
+      <div class="stats-summary-grid">
+        <div class="stat-box">
+          <span class="stat-name">Sector Alcanzado</span>
+          <span id="go-stat-level" class="stat-value neon-amber">03</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Puntuación Final</span>
+          <span id="go-stat-score" class="stat-value neon-cyan">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Robots Destruidos</span>
+          <span id="go-stat-kills" class="stat-value neon-pink">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">Precisión Final</span>
+          <span id="go-stat-acc" class="stat-value neon-amber">0%</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-retry" class="btn-cyber btn-primary btn-large">REINTENTAR MISIÓN ↺</button>
+        <button id="btn-gameover-menu" class="btn-cyber btn-secondary">VOLVER AL MENÚ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE LA TIENDA DE ARMAS Y SUMINISTROS (CYBER ARSENAL) -->
+  <div id="shop-modal" class="screen-modal hidden">
+    <div class="modal-box cyber-frame neon-border-cyan shop-box">
+      <div class="shop-header">
+        <div class="shop-title-wrap">
+          <div class="modal-badge neon-cyan">ARSENAL TÁCTICO & ABASTECIMIENTO</div>
+          <h2 class="modal-title neon-cyan">TIENDA CIBERNÉTICA 2099</h2>
+          <p class="shop-desc">Comienzas solo con el Blaster Alfa. Desbloquea armamento avanzado, recarga granadas o amplía tu batería de balas.</p>
+        </div>
+        <div class="shop-balance-badge">
+          <span class="balance-label">SALDO DISPONIBLE</span>
+          <span class="balance-val neon-amber">🪙 <strong class="shop-coins-val">100</strong></span>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 1: ARMERÍA TÁCTICA -->
+      <div class="shop-section">
+        <h3 class="shop-section-title neon-pink">⚡ ARMERÍA AVANZADA</h3>
+        <div class="shop-grid">
+          <!-- Arma 0: Blaster Alfa (Inicial) -->
+          <div class="shop-card shop-card-unlocked">
+            <div class="shop-card-badge neon-green">INICIAL ✓</div>
+            <div class="shop-card-icon">🔫</div>
+            <div class="shop-card-title">BLASTER ALFA</div>
+            <div class="shop-card-type">Pistola Plasma Rápida</div>
+            <div class="shop-card-stats">Daño: 60 | Cadencia: 220ms</div>
+            <button class="btn-cyber btn-buy purchased" disabled>ADQUIRIDA ✓</button>
+          </div>
+
+          <!-- Arma 1: Fusil Neutrón -->
+          <div class="shop-card">
+            <div class="shop-card-badge neon-cyan">[2] AUTO</div>
+            <div class="shop-card-icon">⚡</div>
+            <div class="shop-card-title">FUSIL NEUTRÓN</div>
+            <div class="shop-card-type">Ráfaga Láser Automática</div>
+            <div class="shop-card-stats">Daño: 35 | Cadencia: 105ms | Balas: 36</div>
+            <button id="btn-buy-w1" class="btn-cyber btn-buy">COMPRAR 🪙 250</button>
+          </div>
+
+          <!-- Arma 2: Cañón de Iones -->
+          <div class="shop-card">
+            <div class="shop-card-badge neon-amber">[3] ÁREA</div>
+            <div class="shop-card-icon">💥</div>
+            <div class="shop-card-title">CAÑÓN DE IONES</div>
+            <div class="shop-card-type">Impacto Explosivo Pesado</div>
+            <div class="shop-card-stats">Daño: 190 | Radio Splash: 4.5m</div>
+            <button id="btn-buy-w2" class="btn-cyber btn-buy">COMPRAR 🪙 650</button>
+          </div>
+
+          <!-- Arma 3: Escopeta Vulcano -->
+          <div class="shop-card">
+            <div class="shop-card-badge neon-red">[4] SPREAD</div>
+            <div class="shop-card-icon">🔥</div>
+            <div class="shop-card-title">ESCOPETA VULCANO</div>
+            <div class="shop-card-type">Dispersión Térmica 6 Pellets</div>
+            <div class="shop-card-stats">Daño: 25x6 (150) | Cadencia: 480ms</div>
+            <button id="btn-buy-w3" class="btn-cyber btn-buy">COMPRAR 🪙 400</button>
+          </div>
+
+          <!-- Arma 4: Rifle Gauss -->
+          <div class="shop-card">
+            <div class="shop-card-badge neon-cyan">[5] SNIPER</div>
+            <div class="shop-card-icon">🎯</div>
+            <div class="shop-card-title">RIFLE GAUSS</div>
+            <div class="shop-card-type">Railgun Francotirador</div>
+            <div class="shop-card-stats">Daño: 280 (letal) | Zoom ADS</div>
+            <button id="btn-buy-w4" class="btn-cyber btn-buy">COMPRAR 🪙 900</button>
+          </div>
+
+          <!-- Arma 5: Ciber-Katana -->
+          <div class="shop-card">
+            <div class="shop-card-badge neon-pink">[6] MELEE</div>
+            <div class="shop-card-icon">⚔️</div>
+            <div class="shop-card-title">CIBER-KATANA</div>
+            <div class="shop-card-type">Hoja Nanomolecular Plasma</div>
+            <div class="shop-card-stats">Daño: 320 | Munición: ∞ | Silenciosa</div>
+            <button id="btn-buy-w5" class="btn-cyber btn-buy">COMPRAR 🪙 1200</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: SUMINISTROS Y BALAS -->
+      <div class="shop-section">
+        <h3 class="shop-section-title neon-amber">💣 SUMINISTROS & MUNICIÓN</h3>
+        <div class="shop-grid supplies-grid">
+          <!-- Suministro 1: Granadas de Plasma -->
+          <div class="shop-card supply-card">
+            <div class="shop-card-badge neon-pink">ACTUAL: <span class="hud-grenades-val">1</span></div>
+            <div class="shop-card-icon">💣</div>
+            <div class="shop-card-title">PACK GRANADAS (x2)</div>
+            <div class="shop-card-type">Lanzamiento táctico con [G]</div>
+            <div class="shop-card-stats">Daño: 280 de área (7.5m)</div>
+            <button id="btn-buy-grenades" class="btn-cyber btn-buy">COMPRAR 🪙 150</button>
+          </div>
+
+          <!-- Suministro 2: Balas / Munición expandida -->
+          <div class="shop-card supply-card">
+            <div class="shop-card-badge neon-cyan">+25% CAPACIDAD</div>
+            <div class="shop-card-icon">🔋</div>
+            <div class="shop-card-title">BATERÍA DE BALAS +25%</div>
+            <div class="shop-card-type">Aumenta munición de todas las armas</div>
+            <div class="shop-card-stats">Cargador ampliado y recargas rápidas</div>
+            <button id="btn-buy-ammo" class="btn-cyber btn-buy">MEJORAR 🪙 140</button>
+          </div>
+
+          <!-- Suministro 3: Botiquín Nanites -->
+          <div class="shop-card supply-card">
+            <div class="shop-card-badge neon-green">SALUD 100%</div>
+            <div class="shop-card-icon">💉</div>
+            <div class="shop-card-title">BOTIQUÍN DE NANITES</div>
+            <div class="shop-card-type">Restauración biomédica total</div>
+            <div class="shop-card-stats">Restaura 100 PV de salud instantáneo</div>
+            <button id="btn-buy-medkit" class="btn-cyber btn-buy">REPARAR 🪙 80</button>
+          </div>
+
+          <!-- Suministro 4: Sobrecarga de Escudo -->
+          <div class="shop-card supply-card">
+            <div class="shop-card-badge neon-cyan">+50 ESCUDO</div>
+            <div class="shop-card-icon">🛡️</div>
+            <div class="shop-card-title">SOBRECARGA DE ESCUDO</div>
+            <div class="shop-card-type">Blindaje de energía cinética</div>
+            <div class="shop-card-stats">+50 escudo extra (hasta 150%)</div>
+            <button id="btn-buy-shield" class="btn-cyber btn-buy">SOBRECARGAR 🪙 120</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop-actions">
+        <button id="btn-close-shop" class="btn-cyber btn-secondary">CERRAR TIENDA ✕</button>
+        <button id="btn-shop-deploy" class="btn-cyber btn-primary btn-large">COMENZAR SIGUIENTE NIVEL ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librería Three.js Local con Fallback CDN -->
+  <script src="three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      const cdnScript = document.createElement('script');
+      cdnScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+      document.head.appendChild(cdnScript);
+    }
+  </script>
+
+  <!-- Módulos de Lógica del Juego -->
+  <script src="js/audio.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/targets.js"></script>
+  <script src="js/soldiers.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
